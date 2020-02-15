@@ -1,0 +1,47 @@
+<pre><code>
+## update each set of hosts that had similar configurations
+    foreach my $sig (keys %groups) {
+        my @hosts = @{$groups{$sig}};
+        my $hosts = join(',', @hosts);
+        my $h     = $hosts[0];
+        my $ip    = $config{$h}{'wantip'};;
+        my $ipv6  = $config{$h}{'wantipv6'};
+        delete $config{$_}{'wantip'} foreach @hosts;
+
+        info("setting IP address to %s for %s", $ip, $hosts);
+        verbose("UPDATE:", "updating %s", $hosts);
+
+        ## Select the DynDNS system to update
+        my $url = "http://$config{$h}{'server'}$config{$h}{'script'}?system=";
+        if ($config{$h}{'custom'}) {
+            warning("updating %s: 'custom' and 'static' may not be used together. ('static' ignored)", $hosts)
+              if $config{$h}{'static'};
+#        warning("updating %s: 'custom' and 'offline' may not be used together. ('offline' ignored)", $hosts)
+#          if $config{$h}{'offline'};
+            $url .= 'custom';
+
+        } elsif ($config{$h}{'static'}) {
+
+#        warning("updating %s: 'static' and 'offline' may not be used together. ('offline' ignored)", $hosts)
+#          if $config{$h}{'offline'};
+            $url .= 'statdns';
+        } else {
+            $url .= 'dyndns';
+        }
+
+$url .= "&hostname=$hosts";
+        $url .= "&myip=";
+        $url .= $ip if $ip;
+
+        if (defined($ipv6)) {
+            $url .= "&myipv6=";
+            $url .= $ipv6;
+        }
+
+        ## some args are not valid for a custom domain.
+        $url .= "&wildcard=ON" if ynu($config{$h}{'wildcard'}, 1, 0, 0);
+        if ($config{$h}{'mx'}) {
+            $url .= "&mx=$config{$h}{'mx'}";
+            $url .= "&backmx=" . ynu($config{$h}{'backupmx'}, 'YES', 'NO');
+        }
+</code></pre>
